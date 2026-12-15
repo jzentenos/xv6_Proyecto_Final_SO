@@ -110,3 +110,33 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+struct meminfo_data {
+  uint64 page_size;
+  uint64 free_frames;
+  uint64 free_mem_kib;
+  uint64 proc_sz;
+};
+
+uint64
+sys_meminfo(void)
+{
+  uint64 user_addr;
+  struct meminfo_data info;
+  struct proc *p = myproc();
+
+  argaddr(0, &user_addr);
+
+  if(user_addr == 0)
+    return -1;
+
+  info.page_size = PGSIZE;
+  info.free_frames = count_free_frames();
+  info.free_mem_kib = (info.free_frames * PGSIZE) / 1024;
+  info.proc_sz = p->sz;
+
+  if(copyout(p->pagetable, p->sz, user_addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+
+  return 0;
+}
