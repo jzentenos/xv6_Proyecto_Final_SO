@@ -2,7 +2,14 @@
 
 struct stat;
 
+struct meminfo_data {
+  uint64 page_size;
+  uint64 free_frames;
+  uint64 free_mem_kib;
+  uint64 proc_sz;
+};
 // system calls
+int meminfo(struct meminfo_data*);
 int fork(void);
 int exit(int) __attribute__((noreturn));
 int wait(int *);
