@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "procinfo.h"
 #include "vm.h"
 
 uint64
@@ -109,4 +110,61 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+static int
+procinfo_state(enum procstate state)
+{
+  switch (state) {
+  case SLEEPING:
+    return PROCINFO_SLEEPING;
+  case RUNNABLE:
+    return PROCINFO_RUNNABLE;
+  case RUNNING:
+    return PROCINFO_RUNNING;
+  case ZOMBIE:
+    return PROCINFO_ZOMBIE;
+  default:
+    return -1;
+  }
+}
+
+uint64
+sys_getprocs(void)
+{
+  uint64 user_addr;
+  int max;
+  int count = 0;
+  struct proc *caller = myproc();
+  struct procinfo info;
+
+  argaddr(0, &user_addr);
+  argint(1, &max);
+  if (max < 0 || max > NPROC)
+    return -1;
+
+  for (struct proc *p = proc; p < &proc[NPROC] && count < max; p++) {
+    acquire(&p->lock);
+    if (p->state == UNUSED || p->state == USED) {
+      release(&p->lock);
+      continue;
+    }
+
+    info.pid = p->pid;
+    safestrcpy(info.name, p->name, sizeof(info.name));
+    info.state = procinfo_state(p->state);
+    info.dispatches = p->dispatches;
+    release(&p->lock);
+
+    if (info.state < 0)
+      continue;
+
+    uint64 dst = user_addr + (uint64)count * sizeof(info);
+    if (dst < user_addr ||
+        copyout(caller->pagetable, caller->sz, dst, (char *)&info, sizeof(info)) < 0)
+      return -1;
+    count++;
+  }
+
+  return count;
 }
