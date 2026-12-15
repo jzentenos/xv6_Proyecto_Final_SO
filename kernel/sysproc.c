@@ -160,8 +160,8 @@ sys_getprocs(void)
       continue;
 
     uint64 dst = user_addr + (uint64)count * sizeof(info);
-    if (dst < user_addr ||
-        copyout(caller->pagetable, caller->sz, dst, (char *)&info, sizeof(info)) < 0)
+    if (dst < user_addr || copyout(caller->pagetable, caller->sz, dst,
+                                   (char *)&info, sizeof(info)) < 0)
       return -1;
     count++;
   }

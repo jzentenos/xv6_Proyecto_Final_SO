@@ -4,7 +4,7 @@
 #include "kernel/procinfo.h"
 #include "user/user.h"
 
-#define CHILD_COUNT 3
+#define CHILD_COUNT     3
 #define WORK_ITERATIONS 2000000
 
 static void
