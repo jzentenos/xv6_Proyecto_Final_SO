@@ -142,6 +142,14 @@ sys_getprocs(void)
   argint(1, &max);
   if (max < 0 || max > NPROC)
     return -1;
+  if (max == 0)
+    return 0;
+  if (user_addr == 0 || user_addr >= caller->sz)
+    return -1;
+
+  uint64 total = (uint64)max * sizeof(info);
+  if (total > caller->sz - user_addr)
+    return -1;
 
   for (struct proc *p = proc; p < &proc[NPROC] && count < max; p++) {
     acquire(&p->lock);

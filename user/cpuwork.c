@@ -5,34 +5,25 @@
 #include "user/user.h"
 
 #define CHILD_COUNT     3
-#define WORK_ITERATIONS 2000000
+#define WORK_ITERATIONS 200000000
 
 static void
-run_work(int done_fd)
+run_work(void)
 {
   volatile uint value = 1;
 
   for (uint i = 0; i < WORK_ITERATIONS; i++)
     value = value * 1664525u + 1013904223u;
 
-  if (write(done_fd, "x", 1) != 1)
-    exit(1);
-  close(done_fd);
   exit(value == 0 ? 1 : 0);
 }
 
 int
 main(int argc, char *argv[])
 {
-  int done_pipe[2];
   int child_pids[CHILD_COUNT];
   int spawned = 0;
   uint start;
-
-  if (pipe(done_pipe) < 0) {
-    fprintf(2, "cpuwork: no se pudo crear la tuberia\n");
-    exit(1);
-  }
 
   start = uptime();
   for (int i = 0; i < CHILD_COUNT; i++) {
@@ -41,28 +32,12 @@ main(int argc, char *argv[])
       fprintf(2, "cpuwork: fork fallo\n");
       break;
     }
-    if (pid == 0) {
-      close(done_pipe[0]);
-      run_work(done_pipe[1]);
-    }
+    if (pid == 0)
+      run_work();
     child_pids[spawned++] = pid;
   }
 
-  close(done_pipe[1]);
-  if (spawned == 0) {
-    close(done_pipe[0]);
-    exit(1);
-  }
-
-  char completed[CHILD_COUNT];
-  int received = 0;
-  while (received < spawned) {
-    int n = read(done_pipe[0], completed + received, spawned - received);
-    if (n <= 0)
-      break;
-    received += n;
-  }
-  close(done_pipe[0]);
+  pause(10);
 
   uint elapsed = uptime() - start;
   struct procinfo entries[NPROC];
