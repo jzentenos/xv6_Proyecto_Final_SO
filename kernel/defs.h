@@ -3,6 +3,7 @@ struct buf;
 struct context;
 struct file;
 struct inode;
+struct iostat_data;
 struct pipe;
 struct proc;
 struct spinlock;
@@ -181,6 +182,7 @@ void            plic_complete(int);
 // virtio_disk.c
 void            virtio_disk_init(void);
 void            virtio_disk_rw(struct buf *, int);
+void            virtio_disk_stats(uint64 *, uint64 *);
 void            virtio_disk_intr(void);
 
 // number of elements in fixed-size array

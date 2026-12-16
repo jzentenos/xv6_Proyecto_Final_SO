@@ -9,3 +9,8 @@ struct stat {
   short nlink; // Number of links to file
   uint64 size; // Size of file in bytes
 };
+
+struct iostat_data {
+  uint64 read_blocks;
+  uint64 write_blocks;
+};
