@@ -1,7 +1,9 @@
-#define SBRK_ERROR ((char *)-1)
+#define SBRK_ERROR        ((char *)-1)
 #define MAX_VMMAP_ENTRIES 64
 struct stat;
+struct procinfo;
 struct iostat_data;
+
 
 struct meminfo_data {
   uint64 page_size;
@@ -24,9 +26,10 @@ struct vmmap_data {
 };
 
 // system calls
-int meminfo(struct meminfo_data*);
-int vmmap(struct vmmap_data*);
-int iostat(struct iostat_data*);
+int meminfo(struct meminfo_data *);
+int vmmap(struct vmmap_data *);
+int getprocs(struct procinfo *, int);
+int iostat(struct iostat_data *);
 int fork(void);
 int exit(int) __attribute__((noreturn));
 int wait(int *);
