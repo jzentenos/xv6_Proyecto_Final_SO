@@ -23,3 +23,4 @@
 #define SYS_sync   22
 #define SYS_meminfo 23
 #define SYS_vmmap   24
+#define SYS_iostat  25

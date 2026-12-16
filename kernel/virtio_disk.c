@@ -55,6 +55,8 @@ static struct disk {
   struct virtio_blk_req ops[NUM];
 
   struct spinlock vdisk_lock;
+  uint64 read_blocks;
+  uint64 write_blocks;
 
 } disk;
 
@@ -279,6 +281,11 @@ virtio_disk_rw(struct buf *b, int write)
   // tell the device another avail ring entry is available.
   disk.avail->idx += 1; // not % NUM ...
 
+  if (write)
+    disk.write_blocks++;
+  else
+    disk.read_blocks++;
+
   io_fence();
 
   *R(VIRTIO_MMIO_QUEUE_NOTIFY) = 0; // value is queue number
@@ -294,6 +301,15 @@ virtio_disk_rw(struct buf *b, int write)
   disk.info[idx[0]].b = 0;
   free_chain(idx[0]);
 
+  release(&disk.vdisk_lock);
+}
+
+void
+virtio_disk_stats(uint64 *reads, uint64 *writes)
+{
+  acquire(&disk.vdisk_lock);
+  *reads = disk.read_blocks;
+  *writes = disk.write_blocks;
   release(&disk.vdisk_lock);
 }
 

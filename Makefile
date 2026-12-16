@@ -153,6 +153,7 @@ UPROGS=\
 	$U/_sync\
 	$U/_fileinfo\
 	$U/_iotest\
+	$U/_iostat\
 	$U/_meminfo\
 	$U/_memtest\
 	$U/_vmmap\
