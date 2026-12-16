@@ -153,6 +153,7 @@ UPROGS=\
 	$U/_sync\
 	$U/_meminfo\
 	$U/_memtest\
+	$U/_vmmap\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

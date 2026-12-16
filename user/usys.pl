@@ -42,5 +42,6 @@ entry("getpid");
 entry("sbrk");
 entry("pause");
 entry("uptime");
-entry("meminfo");
 entry("sync");
+entry("meminfo");
+entry("vmmap");
