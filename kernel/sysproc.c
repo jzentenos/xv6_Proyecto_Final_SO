@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "procinfo.h"
 #include "vm.h"
 #define MAX_VMMAP_ENTRIES 64
 
@@ -128,7 +129,7 @@ sys_meminfo(void)
 
   argaddr(0, &user_addr);
 
-  if(user_addr == 0)
+  if (user_addr == 0)
     return -1;
 
   info.page_size = PGSIZE;
@@ -136,7 +137,7 @@ sys_meminfo(void)
   info.free_mem_kib = (info.free_frames * PGSIZE) / 1024;
   info.proc_sz = p->sz;
 
-  if(copyout(p->pagetable, p->sz, user_addr, (char *)&info, sizeof(info)) < 0)
+  if (copyout(p->pagetable, p->sz, user_addr, (char *)&info, sizeof(info)) < 0)
     return -1;
 
   return 0;
@@ -163,19 +164,19 @@ sys_vmmap(void)
   struct proc *p = myproc();
 
   argaddr(0, &user_addr);
-  if(user_addr == 0)
+  if (user_addr == 0)
     return -1;
 
   data.total_pages = 0;
   data.mapped_pages = 0;
   data.count = 0;
 
-  for(uint64 va = 0; va < p->sz; va += PGSIZE){
+  for (uint64 va = 0; va < p->sz; va += PGSIZE) {
     data.total_pages++;
     pte_t *pte = walk(p->pagetable, va, 0);
-    if(pte != 0 && (*pte & PTE_V)){
+    if (pte != 0 && (*pte & PTE_V)) {
       data.mapped_pages++;
-      if(data.count < MAX_VMMAP_ENTRIES){
+      if (data.count < MAX_VMMAP_ENTRIES) {
         data.entries[data.count].va = va;
         data.entries[data.count].pa = PTE2PA(*pte);
         data.entries[data.count].flags = PTE_FLAGS(*pte);
@@ -184,8 +185,73 @@ sys_vmmap(void)
     }
   }
 
-  if(copyout(p->pagetable, p->sz, user_addr, (char *)&data, sizeof(data)) < 0)
+  if (copyout(p->pagetable, p->sz, user_addr, (char *)&data, sizeof(data)) < 0)
     return -1;
 
   return 0;
+}
+
+static int
+procinfo_state(enum procstate state)
+{
+  switch (state) {
+  case SLEEPING:
+    return PROCINFO_SLEEPING;
+  case RUNNABLE:
+    return PROCINFO_RUNNABLE;
+  case RUNNING:
+    return PROCINFO_RUNNING;
+  case ZOMBIE:
+    return PROCINFO_ZOMBIE;
+  default:
+    return -1;
+  }
+}
+
+uint64
+sys_getprocs(void)
+{
+  uint64 user_addr;
+  int max;
+  int count = 0;
+  struct proc *caller = myproc();
+  struct procinfo info;
+
+  argaddr(0, &user_addr);
+  argint(1, &max);
+  if (max < 0 || max > NPROC)
+    return -1;
+  if (max == 0)
+    return 0;
+  if (user_addr == 0 || user_addr >= caller->sz)
+    return -1;
+
+  uint64 total = (uint64)max * sizeof(info);
+  if (total > caller->sz - user_addr)
+    return -1;
+
+  for (struct proc *p = proc; p < &proc[NPROC] && count < max; p++) {
+    acquire(&p->lock);
+    if (p->state == UNUSED || p->state == USED) {
+      release(&p->lock);
+      continue;
+    }
+
+    info.pid = p->pid;
+    safestrcpy(info.name, p->name, sizeof(info.name));
+    info.state = procinfo_state(p->state);
+    info.dispatches = p->dispatches;
+    release(&p->lock);
+
+    if (info.state < 0)
+      continue;
+
+    uint64 dst = user_addr + (uint64)count * sizeof(info);
+    if (dst < user_addr || copyout(caller->pagetable, caller->sz, dst,
+                                   (char *)&info, sizeof(info)) < 0)
+      return -1;
+    count++;
+  }
+
+  return count;
 }

@@ -45,3 +45,4 @@ entry("uptime");
 entry("sync");
 entry("meminfo");
 entry("vmmap");
+entry("getprocs");
