@@ -151,6 +151,8 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_fileinfo\
+	$U/_iotest\
 	$U/_meminfo\
 	$U/_memtest\
 	$U/_vmmap\
