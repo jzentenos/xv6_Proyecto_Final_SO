@@ -1,8 +1,30 @@
 #define SBRK_ERROR ((char *)-1)
-
+#define MAX_VMMAP_ENTRIES 64
 struct stat;
 
+struct meminfo_data {
+  uint64 page_size;
+  uint64 free_frames;
+  uint64 free_mem_kib;
+  uint64 proc_sz;
+};
+
+struct vma_entry {
+  uint64 va;
+  uint64 pa;
+  int flags;
+};
+
+struct vmmap_data {
+  int total_pages;
+  int mapped_pages;
+  int count;
+  struct vma_entry entries[MAX_VMMAP_ENTRIES];
+};
+
 // system calls
+int meminfo(struct meminfo_data*);
+int vmmap(struct vmmap_data*);
 int fork(void);
 int exit(int) __attribute__((noreturn));
 int wait(int *);

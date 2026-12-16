@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#define MAX_VMMAP_ENTRIES 64
 
 uint64
 sys_exit(void)
@@ -109,4 +110,82 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+struct meminfo_data {
+  uint64 page_size;
+  uint64 free_frames;
+  uint64 free_mem_kib;
+  uint64 proc_sz;
+};
+
+uint64
+sys_meminfo(void)
+{
+  uint64 user_addr;
+  struct meminfo_data info;
+  struct proc *p = myproc();
+
+  argaddr(0, &user_addr);
+
+  if(user_addr == 0)
+    return -1;
+
+  info.page_size = PGSIZE;
+  info.free_frames = count_free_frames();
+  info.free_mem_kib = (info.free_frames * PGSIZE) / 1024;
+  info.proc_sz = p->sz;
+
+  if(copyout(p->pagetable, p->sz, user_addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+
+  return 0;
+}
+
+struct vma_entry {
+  uint64 va;
+  uint64 pa;
+  int flags;
+};
+
+struct vmmap_data {
+  int total_pages;
+  int mapped_pages;
+  int count;
+  struct vma_entry entries[MAX_VMMAP_ENTRIES];
+};
+
+uint64
+sys_vmmap(void)
+{
+  uint64 user_addr;
+  struct vmmap_data data;
+  struct proc *p = myproc();
+
+  argaddr(0, &user_addr);
+  if(user_addr == 0)
+    return -1;
+
+  data.total_pages = 0;
+  data.mapped_pages = 0;
+  data.count = 0;
+
+  for(uint64 va = 0; va < p->sz; va += PGSIZE){
+    data.total_pages++;
+    pte_t *pte = walk(p->pagetable, va, 0);
+    if(pte != 0 && (*pte & PTE_V)){
+      data.mapped_pages++;
+      if(data.count < MAX_VMMAP_ENTRIES){
+        data.entries[data.count].va = va;
+        data.entries[data.count].pa = PTE2PA(*pte);
+        data.entries[data.count].flags = PTE_FLAGS(*pte);
+        data.count++;
+      }
+    }
+  }
+
+  if(copyout(p->pagetable, p->sz, user_addr, (char *)&data, sizeof(data)) < 0)
+    return -1;
+
+  return 0;
 }
