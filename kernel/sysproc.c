@@ -1,6 +1,7 @@
 #include "types.h"
 #include "riscv.h"
 #include "defs.h"
+#include "stat.h"
 #include "param.h"
 #include "memlayout.h"
 #include "spinlock.h"
@@ -254,4 +255,22 @@ sys_getprocs(void)
   }
 
   return count;
+}
+
+uint64
+sys_iostat(void)
+{
+  uint64 user_addr;
+  struct iostat_data info;
+  struct proc *p = myproc();
+
+  argaddr(0, &user_addr);
+  if (user_addr == 0)
+    return -1;
+
+  virtio_disk_stats(&info.read_blocks, &info.write_blocks);
+  if (copyout(p->pagetable, p->sz, user_addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+
+  return 0;
 }

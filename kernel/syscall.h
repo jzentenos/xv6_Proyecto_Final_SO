@@ -24,3 +24,4 @@
 #define SYS_meminfo  23
 #define SYS_vmmap    24
 #define SYS_getprocs 25
+#define SYS_iostat   26

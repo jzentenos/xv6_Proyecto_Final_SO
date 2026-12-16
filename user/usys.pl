@@ -46,3 +46,4 @@ entry("sync");
 entry("meminfo");
 entry("vmmap");
 entry("getprocs");
+entry("iostat");
